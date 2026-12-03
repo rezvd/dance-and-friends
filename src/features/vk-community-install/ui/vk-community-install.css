@@ -1,0 +1,55 @@
+.vk-community-install {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-strong);
+}
+
+.vk-community-install h1 {
+  margin: 0 0 20px;
+  font-size: clamp(24px, 5vw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.vk-community-install p {
+  margin: 0 0 20px;
+  line-height: 1.6;
+}
+
+.vk-community-install a {
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.vk-community-install .button {
+  max-width: 100%;
+  margin-bottom: 20px;
+}
+
+.vk-community-install .button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+  transform: none;
+}
+
+.vk-community-install [role='alert'] {
+  color: #9c3434;
+}
+
+.vk-community-install__result {
+  margin-bottom: 24px;
+}
+
+.vk-community-install__back {
+  display: block;
+  margin-top: 24px;
+}
+
+@media (max-width: 760px) {
+  .vk-community-install {
+    padding: 20px;
+  }
+}
