@@ -1,0 +1,20 @@
+.vk-mini-app {
+  --vk-safe-top: max(env(safe-area-inset-top, 0px), var(--vk-inset-top, 0px));
+  --vk-safe-right: max(env(safe-area-inset-right, 0px), var(--vk-inset-right, 0px));
+  --vk-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--vk-inset-bottom, 0px));
+  --vk-safe-left: max(env(safe-area-inset-left, 0px), var(--vk-inset-left, 0px));
+
+  padding: var(--vk-safe-top) var(--vk-safe-right) var(--vk-safe-bottom) var(--vk-safe-left);
+}
+
+.vk-mini-app__content {
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  padding: 24px 24px 48px;
+}
+
+@media (max-width: 760px) {
+  .vk-mini-app__content {
+    padding: 16px 16px 32px;
+  }
+}

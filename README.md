@@ -44,6 +44,13 @@ panel. The project does not install or configure the platform's Caddy server.
 See [deployment and Search Console instructions](docs/seo-deployment.md) before
 publishing, including DNS requirements for the www certificate.
 
+## VK Mini App
+
+The calendar is also available at `/vk/` as a VK Mini App entry, sharing the
+website's calendar and Google configuration. The regular build includes it in
+`dist/vk/index.html`. See [VK setup and deployment](docs/vk-mini-app.md) to
+connect it to the community after deployment.
+
 ## Environment
 
 ```bash
