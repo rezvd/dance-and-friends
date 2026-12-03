@@ -370,9 +370,7 @@
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
-  transition:
-    opacity 140ms ease,
-    visibility 140ms ease;
+  transition: opacity 140ms ease;
 }
 
 .calendar-day__popover--class {
@@ -392,6 +390,14 @@
 
 .event-details__datetime strong {
   font-weight: 800;
+}
+
+.event-details__title {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
 }
 
 .event-details__text {

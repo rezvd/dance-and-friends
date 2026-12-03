@@ -29,6 +29,7 @@ export function EventCalendar() {
   const [events, setEvents] = useState<ScheduleEvent[]>([]);
   const [selectedType, setSelectedType] = useState<EventType | "all">("all");
   const [activeMonthIndex, setActiveMonthIndex] = useState(0);
+  const [activeDesktopEventId, setActiveDesktopEventId] = useState<string | null>(null);
   const [openMobileWeekKey, setOpenMobileWeekKey] = useState<string | null>(
     null,
   );
@@ -84,6 +85,7 @@ export function EventCalendar() {
   const isLastMonth = activeMonthIndex === months.length - 1;
 
   const selectEventType = (nextType: EventType | "all") => {
+    setActiveDesktopEventId(null);
     setSelectedType(nextType);
     setActiveMonthIndex(0);
     setOpenMobileWeekKey(null);
@@ -131,9 +133,10 @@ export function EventCalendar() {
             <button
               className="calendar-button"
               type="button"
-              onClick={() =>
-                setActiveMonthIndex((index) => Math.max(0, index - 1))
-              }
+              onClick={() => {
+                setActiveDesktopEventId(null);
+                setActiveMonthIndex((index) => Math.max(0, index - 1));
+              }}
               disabled={isFirstMonth}
               aria-label="Предыдущий месяц"
             >
@@ -145,11 +148,12 @@ export function EventCalendar() {
             <button
               className="calendar-button"
               type="button"
-              onClick={() =>
+              onClick={() => {
+                setActiveDesktopEventId(null);
                 setActiveMonthIndex((index) =>
                   Math.min(months.length - 1, index + 1),
-                )
-              }
+                );
+              }}
               disabled={isLastMonth}
               aria-label="Следующий месяц"
             >
@@ -189,7 +193,15 @@ export function EventCalendar() {
                   >
                     <span className="calendar-day__number">{day.day}</span>
                     {day.events.map((event) => (
-                      <DesktopCalendarEvent event={event} key={event.id} />
+                      <DesktopCalendarEvent
+                        event={event}
+                        key={event.id}
+                        active={activeDesktopEventId === event.id}
+                        onOpen={() => setActiveDesktopEventId(event.id)}
+                        onClose={() => setActiveDesktopEventId((current) =>
+                          current === event.id ? null : current,
+                        )}
+                      />
                     ))}
                   </div>
                 ))}
@@ -292,10 +304,14 @@ type EventButtonStyle = CSSProperties & {
   "--event-button-color"?: string;
 };
 
-function DesktopCalendarEvent({ event }: { event: ScheduleEvent }) {
+function DesktopCalendarEvent({ event, active, onOpen, onClose }: {
+  event: ScheduleEvent;
+  active: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+}) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<number | null>(null);
-  const [active, setActive] = useState(false);
   const hasDetails = hasEventDetails(event);
 
   const cancelClose = () => {
@@ -307,7 +323,7 @@ function DesktopCalendarEvent({ event }: { event: ScheduleEvent }) {
 
   const keepOpen = () => {
     cancelClose();
-    if (hasDetails) setActive(true);
+    onOpen();
   };
 
   const closeLater = () => {
@@ -316,7 +332,7 @@ function DesktopCalendarEvent({ event }: { event: ScheduleEvent }) {
       closeTimerRef.current = null;
       const anchor = anchorRef.current;
       if (!anchor?.matches(":hover") && !anchor?.contains(document.activeElement)) {
-        setActive(false);
+        onClose();
       }
     }, popoverCloseDelay);
   };
@@ -427,13 +443,14 @@ function DesktopCalendarEvent({ event }: { event: ScheduleEvent }) {
     >
       <span className="calendar-day__label">
         <strong>{getEventStartTime(event.time)}</strong>
-        <span className="calendar-day__title" title={event.title}>{event.title}</span>
+        <span className="calendar-day__title">{event.title}</span>
       </span>
       {hasDetails ? (
         <EventDetails
           className={`calendar-day__popover calendar-day__popover--${event.type}`}
           event={event}
           showDateTime
+          showTitle
         />
       ) : null}
     </div>
@@ -499,10 +516,12 @@ function EventDetails({
   className,
   event,
   showDateTime = false,
+  showTitle = false,
 }: {
   className: string;
   event: ScheduleEvent;
   showDateTime?: boolean;
+  showTitle?: boolean;
 }) {
   return (
     <div
@@ -517,6 +536,7 @@ function EventDetails({
           </strong>
         </p>
       ) : null}
+      {showTitle ? <p className="event-details__title">{event.title}</p> : null}
       {event.text ? (
         <p className="event-details__text">
           {renderEventText(event.text, event.type)}
