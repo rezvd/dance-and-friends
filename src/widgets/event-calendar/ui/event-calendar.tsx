@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import type { CtaButton } from "@/entities/project/model/cta";
 import { fetchCalendarEvents } from "@/entities/project/model/calendar";
@@ -188,28 +188,7 @@ export function EventCalendar() {
                   >
                     <span className="calendar-day__number">{day.day}</span>
                     {day.events.map((event) => (
-                      <div
-                        className={`calendar-day__event calendar-day__event--${event.type} calendar-day__event--accent-${getCalendarEventAccent(event)}`}
-                        key={event.id}
-                        tabIndex={hasEventDetails(event) ? 0 : undefined}
-                      >
-                        <span className="calendar-day__label">
-                          <strong>{getEventStartTime(event.time)}</strong>
-                          <span
-                            className="calendar-day__title"
-                            title={event.title}
-                          >
-                            {event.title}
-                          </span>
-                        </span>
-                        {hasEventDetails(event) ? (
-                          <EventDetails
-                            className={`calendar-day__popover calendar-day__popover--${event.type}`}
-                            event={event}
-                            showDateTime
-                          />
-                        ) : null}
-                      </div>
+                      <DesktopCalendarEvent event={event} key={event.id} />
                     ))}
                   </div>
                 ))}
@@ -311,6 +290,127 @@ export function EventCalendar() {
 type EventButtonStyle = CSSProperties & {
   "--event-button-color"?: string;
 };
+
+function DesktopCalendarEvent({ event }: { event: ScheduleEvent }) {
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(false);
+  const hasDetails = hasEventDetails(event);
+
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current;
+    const popover = anchor?.querySelector<HTMLElement>(".calendar-day__popover");
+    if (!active || !anchor || !popover) return;
+
+    let tallerThanViewport = false;
+    const updatePosition = () => {
+      const viewport = window.visualViewport;
+      const gutter = 12;
+      const viewportTop = viewport?.offsetTop ?? 0;
+      const viewportLeft = viewport?.offsetLeft ?? 0;
+      const headerBottom = document.querySelector(".app-header")
+        ?.getBoundingClientRect().bottom ?? 0;
+      const rootStyle = getComputedStyle(document.documentElement);
+      const inset = (side: string) =>
+        Math.max(0, parseFloat(rootStyle.getPropertyValue(`--vk-inset-${side}`)) || 0);
+      const topEdge = Math.max(viewportTop, headerBottom) + gutter + inset("top");
+      const bottomEdge = viewportTop + (viewport?.height ?? window.innerHeight)
+        - gutter - inset("bottom");
+      const leftEdge = viewportLeft + gutter + inset("left");
+      const rightEdge = viewportLeft + (viewport?.width ?? document.documentElement.clientWidth)
+        - gutter - inset("right");
+      const availableHeight = Math.max(0, bottomEdge - topEdge);
+
+      popover.style.maxWidth = `${Math.max(0, rightEdge - leftEdge)}px`;
+      popover.style.width = "";
+      const target = anchor.getBoundingClientRect();
+      let popup = popover.getBoundingClientRect();
+      if (popup.height > availableHeight) {
+        // Give long descriptions more room without creating an inner scrollbar.
+        popover.style.width = `${Math.min(480, Math.max(0, rightEdge - leftEdge))}px`;
+        popup = popover.getBoundingClientRect();
+      }
+      tallerThanViewport = popup.height > availableHeight;
+      const above = Math.max(0, target.top - topEdge);
+      const below = Math.max(0, bottomEdge - target.bottom);
+      const clamp = (value: number, min: number, max: number) =>
+        Math.max(min, Math.min(value, Math.max(min, max)));
+      let left = clamp(target.left, leftEdge, rightEdge - popup.width);
+      let top: number;
+
+      if (popup.height <= above) {
+        top = target.top - popup.height;
+      } else if (popup.height <= below) {
+        top = target.bottom;
+      } else if (rightEdge - target.right >= popup.width) {
+        left = target.right;
+        top = tallerThanViewport ? topEdge : clamp(target.top, topEdge, bottomEdge - popup.height);
+      } else if (target.left - leftEdge >= popup.width) {
+        left = target.left - popup.width;
+        top = tallerThanViewport ? topEdge : clamp(target.top, topEdge, bottomEdge - popup.height);
+      } else {
+        top = tallerThanViewport
+          ? Math.max(topEdge, target.bottom)
+          : clamp(target.top, topEdge, bottomEdge - popup.height);
+      }
+
+      popover.style.left = `${left - target.left}px`;
+      popover.style.top = `${top - target.top}px`;
+    };
+
+    updatePosition();
+    const handleScroll = (scrollEvent: Event) => {
+      // An oversized card follows the document so page scrolling reveals its end.
+      if (tallerThanViewport || (scrollEvent.target instanceof Node && popover.contains(scrollEvent.target))) return;
+      updatePosition();
+    };
+    const observer = new ResizeObserver(updatePosition);
+    observer.observe(anchor);
+    observer.observe(popover);
+    const month = anchor.closest(".calendar-month");
+    month?.addEventListener("animationend", updatePosition);
+    window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("resize", updatePosition);
+    window.visualViewport?.addEventListener("resize", updatePosition);
+    window.visualViewport?.addEventListener("scroll", updatePosition);
+    return () => {
+      observer.disconnect();
+      month?.removeEventListener("animationend", updatePosition);
+      window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("resize", updatePosition);
+      window.visualViewport?.removeEventListener("resize", updatePosition);
+      window.visualViewport?.removeEventListener("scroll", updatePosition);
+    };
+  }, [active, event]);
+
+  return (
+    <div
+      ref={anchorRef}
+      className={`calendar-day__event calendar-day__event--${event.type} calendar-day__event--accent-${getCalendarEventAccent(event)}`}
+      tabIndex={hasDetails ? 0 : undefined}
+      onMouseEnter={() => hasDetails && setActive(true)}
+      onMouseLeave={() => {
+        if (!anchorRef.current?.contains(document.activeElement)) setActive(false);
+      }}
+      onFocus={() => hasDetails && setActive(true)}
+      onBlur={(focusEvent) => {
+        if (!focusEvent.currentTarget.contains(focusEvent.relatedTarget)
+          && !focusEvent.currentTarget.matches(":hover")) setActive(false);
+      }}
+    >
+      <span className="calendar-day__label">
+        <strong>{getEventStartTime(event.time)}</strong>
+        <span className="calendar-day__title" title={event.title}>{event.title}</span>
+      </span>
+      {hasDetails ? (
+        <EventDetails
+          className={`calendar-day__popover calendar-day__popover--${event.type}`}
+          event={event}
+          showDateTime
+        />
+      ) : null}
+    </div>
+  );
+}
 
 function hasEventDetails(event: ScheduleEvent) {
   return Boolean(event.text || event.buttons.length);

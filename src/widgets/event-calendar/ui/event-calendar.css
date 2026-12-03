@@ -356,10 +356,11 @@
 
 .calendar-day__popover {
   position: absolute;
-  left: 10px;
-  bottom: 100%;
+  left: 0;
+  top: 100%;
   z-index: 5;
   width: min(320px, 72vw);
+  overflow-wrap: anywhere;
   padding: 14px;
   border: 1px solid rgba(30, 30, 30, 0.08);
   border-radius: 16px;
@@ -369,11 +370,9 @@
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
-  transform: translateY(6px);
   transition:
     opacity 140ms ease,
-    visibility 140ms ease,
-    transform 140ms ease;
+    visibility 140ms ease;
 }
 
 .calendar-day__popover--class {
@@ -382,13 +381,6 @@
 
 .calendar-day__popover--event {
   border-color: rgba(255, 111, 111, 0.32);
-}
-
-.calendar-day:nth-child(7n) .calendar-day__popover,
-.calendar-day:nth-child(7n-1) .calendar-day__popover,
-.calendar-day:nth-child(7n-2) .calendar-day__popover {
-  right: 10px;
-  left: auto;
 }
 
 .event-details__datetime {
@@ -455,7 +447,6 @@
   visibility: visible;
   opacity: 1;
   pointer-events: auto;
-  transform: translateY(0);
 }
 
 .mobile-schedule {
