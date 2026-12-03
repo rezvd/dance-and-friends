@@ -18,6 +18,7 @@ import "./event-calendar.css";
 
 const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 const mobileWeeksPageSize = 6;
+const popoverCloseDelay = 500;
 const eventDateFormatter = new Intl.DateTimeFormat("ru-RU", {
   day: "numeric",
   month: "long",
@@ -293,8 +294,36 @@ type EventButtonStyle = CSSProperties & {
 
 function DesktopCalendarEvent({ event }: { event: ScheduleEvent }) {
   const anchorRef = useRef<HTMLDivElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
   const [active, setActive] = useState(false);
   const hasDetails = hasEventDetails(event);
+
+  const cancelClose = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  const keepOpen = () => {
+    cancelClose();
+    if (hasDetails) setActive(true);
+  };
+
+  const closeLater = () => {
+    cancelClose();
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      const anchor = anchorRef.current;
+      if (!anchor?.matches(":hover") && !anchor?.contains(document.activeElement)) {
+        setActive(false);
+      }
+    }, popoverCloseDelay);
+  };
+
+  useEffect(() => () => {
+    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+  }, []);
 
   useLayoutEffect(() => {
     const anchor = anchorRef.current;
@@ -386,15 +415,14 @@ function DesktopCalendarEvent({ event }: { event: ScheduleEvent }) {
     <div
       ref={anchorRef}
       className={`calendar-day__event calendar-day__event--${event.type} calendar-day__event--accent-${getCalendarEventAccent(event)}`}
+      data-open={active ? "true" : undefined}
       tabIndex={hasDetails ? 0 : undefined}
-      onMouseEnter={() => hasDetails && setActive(true)}
-      onMouseLeave={() => {
-        if (!anchorRef.current?.contains(document.activeElement)) setActive(false);
-      }}
-      onFocus={() => hasDetails && setActive(true)}
+      onMouseEnter={keepOpen}
+      onMouseLeave={closeLater}
+      onFocus={keepOpen}
       onBlur={(focusEvent) => {
         if (!focusEvent.currentTarget.contains(focusEvent.relatedTarget)
-          && !focusEvent.currentTarget.matches(":hover")) setActive(false);
+          && !focusEvent.currentTarget.matches(":hover")) closeLater();
       }}
     >
       <span className="calendar-day__label">
